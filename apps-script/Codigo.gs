@@ -8,6 +8,7 @@
  * Seguridad:
  *  - Solo envía a direcciones @stimada.com. Si la dirección no es de Stimada, va a RESPALDO.
  *  - Limita los envíos por hora para que nadie pueda usarlo para mandar correo en masa.
+ *  - Cada propuesta solo se puede enviar una vez, aunque se abra en otro navegador o dispositivo.
  *  - No guarda nada sensible: solo nombres y usuarios públicos de las creadoras y los comentarios.
  */
 const DOMINIO = 'stimada.com';
@@ -18,6 +19,11 @@ function doPost(e) {
   try {
     const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (!Array.isArray(d.elegidas) || !d.elegidas.length || d.elegidas.length > 300) return json_({ ok: false, error: 'datos' });
+
+    // Una sola selección por propuesta: la propuesta se identifica por su enlace.
+    const clave = huella_(d.enlace);
+    const props = PropertiesService.getScriptProperties();
+    if (clave && props.getProperty(clave)) return json_({ ok: false, error: 'ya_enviada' });
 
     const cache = CacheService.getScriptCache();
     const n = Number(cache.get('envios') || 0);
@@ -35,6 +41,7 @@ function doPost(e) {
       body: texto_(d),
       name: 'Propuestas Stimada'
     });
+    if (clave) props.setProperty(clave, new Date().toISOString());
     return json_({ ok: true });
   } catch (err) {
     console.error(err);
@@ -50,6 +57,14 @@ function asunto_(d) {
   const pr = d.proyecto || {};
   return 'Selección de perfiles · ' + (pr.id ? pr.id + ' · ' : '') + (pr.nombre || d.titulo || 'Propuesta') + ' · ' + (d.marca || 'Marca')
     + ' · enviada por ' + (d.quien || 'la marca') + ' · ' + d.elegidas.length + (d.pedidos ? ' de ' + d.pedidos : '') + ' perfiles';
+}
+
+// Identificador corto de la propuesta a partir de lo que va detrás de «#» en su enlace.
+function huella_(enlace) {
+  const h = String(enlace || '').split('#')[1] || '';
+  if (!h || h.startsWith('demo')) return '';
+  const b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, h, Utilities.Charset.UTF_8);
+  return 'env_' + Utilities.base64EncodeWebSafe(b).slice(0, 22);
 }
 
 function esc_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }

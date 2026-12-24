@@ -237,6 +237,12 @@ async function enviar() {
     else {
       const r = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) });
       const j = await r.json().catch(() => ({}));
+      if (j.error === 'ya_enviada') {
+        enviado = enviado || new Date().toISOString(); guardar();
+        $('#gracias').textContent = `Esta selección ya se había enviado. Si necesitas cambiar algo, escribe a ${P.para?.nombre || 'tu contacto en Stimada'}.`;
+        $('#paso1').hidden = true; $('#paso2').hidden = false; pintar();
+        return;
+      }
       if (!r.ok || j.ok !== true) throw new Error(j.error || 'envío');
     }
     enviado = new Date().toISOString(); guardar();
