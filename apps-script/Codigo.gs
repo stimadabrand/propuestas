@@ -45,8 +45,11 @@ function doPost(e) {
 // Para comprobar que está activo al abrir la dirección en el navegador.
 function doGet() { return json_({ ok: true, servicio: 'propuestas' }); }
 
+// Asunto fácil de localizar: proyecto, marca, quién lo envía y cuántos perfiles.
 function asunto_(d) {
-  return 'Selección de ' + (d.marca || 'una marca') + (d.titulo ? ' · ' + d.titulo : '') + ': ' + d.elegidas.length + (d.pedidos ? ' de ' + d.pedidos : '') + ' perfiles';
+  const pr = d.proyecto || {};
+  return 'Selección de perfiles · ' + (pr.id ? pr.id + ' · ' : '') + (pr.nombre || d.titulo || 'Propuesta') + ' · ' + (d.marca || 'Marca')
+    + ' · enviada por ' + (d.quien || 'la marca') + ' · ' + d.elegidas.length + (d.pedidos ? ' de ' + d.pedidos : '') + ' perfiles';
 }
 
 function esc_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
@@ -64,9 +67,18 @@ function html_(d) {
   h.push('<h3 style="margin:20px 0 4px">Les interesan</h3><table style="border-collapse:collapse;width:100%">' + d.elegidas.map(fila).join('') + '</table>');
   if (d.descartadas && d.descartadas.length) h.push('<h3 style="margin:20px 0 4px">Descartadas</h3><table style="border-collapse:collapse;width:100%">' + d.descartadas.map(fila).join('') + '</table>');
   if (d.sin_decidir && d.sin_decidir.length) h.push('<p style="color:#555">Sin revisar: ' + esc_(d.sin_decidir.slice(0, 200).join(', ')) + '</p>');
+  h.push('<p style="color:#888;font-size:12px;margin-top:24px">Para procesarlo automáticamente (crear las participaciones en Notion):</p><pre style="font-size:12px;background:#f4f4f4;padding:10px;white-space:pre-wrap">' + esc_(JSON.stringify(maquina_(d), null, 1)) + '</pre>');
   if (d.enlace && /^https:\/\/stimadabrand\.github\.io\//.test(d.enlace)) h.push('<p><a href="' + esc_(d.enlace) + '">Abrir la propuesta</a></p>');
   h.push('</div>');
   return h.join('');
+}
+
+// Bloque estructurado para que una IA cree las participaciones sin interpretar texto.
+function maquina_(d) {
+  const pr = d.proyecto || {};
+  const c = p => ({ nombre: p.n, instagram: p.ig || '', id_creadora: p.cm || '', comentario: p.com || '' });
+  return { proyecto: pr.nombre || d.titulo || '', id_proyecto: pr.id || '', notion_proyecto: pr.notion || '', marca: d.marca || '', enviado_por: d.quien || '',
+    pedidos: d.pedidos || null, elegidas: d.elegidas.map(c), descartadas: (d.descartadas || []).map(c), comentario: d.comentario || '' };
 }
 
 function texto_(d) {
@@ -74,6 +86,7 @@ function texto_(d) {
   l.push('Les interesan (' + d.elegidas.length + (d.pedidos ? ' de ' + d.pedidos : '') + '):');
   d.elegidas.forEach((p, i) => l.push((i + 1) + '. ' + p.n + (p.ig ? ' · @' + p.ig : '') + (p.com ? ' · “' + p.com + '”' : '')));
   if (d.comentario) l.push('', 'Comentario: ' + d.comentario);
+  l.push('', 'Datos para procesar:', JSON.stringify(maquina_(d)));
   return l.join('\n');
 }
 
@@ -98,7 +111,7 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 // Ejecútala una vez a mano desde el editor para conceder permisos y comprobar que llega el correo.
 function prueba() {
   const r = doPost({ postData: { contents: JSON.stringify({
-    marca: 'Marca de prueba', titulo: 'Prueba', pedidos: 2, total: 4, quien: 'Prueba', comentario: 'Esto es una prueba.',
+    marca: 'Marca de prueba', titulo: 'Prueba', proyecto: { nombre: 'Proyecto de prueba', id: 'PR-00000' }, pedidos: 2, total: 4, quien: 'Prueba', comentario: 'Esto es una prueba.',
     para: { nombre: 'Luis', email: RESPALDO },
     elegidas: [{ n: 'Creadora Uno', ig: 'usuario1', com: 'Comentario de prueba' }, { n: 'Creadora Dos', ig: 'usuario2', com: '' }],
     descartadas: [{ n: 'Creadora Tres', ig: 'usuario3', com: '' }], sin_decidir: ['Creadora Cuatro']

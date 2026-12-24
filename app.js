@@ -194,9 +194,9 @@ function huella(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 3
 // ---------- Enviar ----------
 // Se envía por detrás (sin abrir el correo de la marca) a la persona de Stimada que pidió la propuesta.
 function datosEnvio() {
-  const f = p => ({ n: p.n, ig: p.ig || '', tt: p.tt || '', com: (com[p.id] || '').trim() });
+  const f = p => ({ n: p.n, ig: p.ig || '', tt: p.tt || '', cm: p.cm || '', com: (com[p.id] || '').trim() });
   return {
-    marca: P.marca || '', titulo: P.titulo || '', para: P.para || {}, pedidos: P.pedidos || null, total: P.perfiles.length,
+    marca: P.marca || '', titulo: P.titulo || '', proyecto: P.proyecto || null, para: P.para || {}, pedidos: P.pedidos || null, total: P.perfiles.length,
     quien: $('#quien').value.trim(), comentario: $('#coment').value.trim(),
     elegidas: P.perfiles.filter(p => sel[p.id] === 'si').map(f),
     descartadas: P.perfiles.filter(p => sel[p.id] === 'no').map(f),
