@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Propuesta de perfiles · Stimada</title>
+<link rel="stylesheet" href="estilo.css?v=1">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <p class="logo">STIMADA</p>
+    <h1 id="titulo">Propuesta de perfiles</h1>
+    <p id="intro" class="intro"></p>
+    <p id="nota" class="nota" hidden></p>
+  </div>
+</header>
+
+<nav id="filtros" class="filtros" hidden>
+  <div class="wrap fila"></div>
+</nav>
+
+<main class="wrap">
+  <p id="error" class="error" hidden></p>
+  <div id="lista" class="lista"></div>
+</main>
+
+<footer class="pie wrap">
+  <p>Stimada · Agencia de contenido UGC · <a href="https://stimada.com">stimada.com</a></p>
+</footer>
+
+<div id="barra" class="barra" hidden>
+  <div class="wrap fila">
+    <p><b id="cuenta">0</b> <span id="cuentatxt">seleccionados</span><span id="faltan" class="muted"></span></p>
+    <button id="enviar" type="button" disabled>Enviar mi selección</button>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <form method="dialog" class="dlg">
+    <h2>Enviar tu selección</h2>
+    <p class="muted small">Se abrirá tu correo con el mensaje listo para <b id="dlgpara"></b>. Solo tienes que darle a enviar.</p>
+    <ol id="dlglista"></ol>
+    <label>Tu nombre <input id="quien" autocomplete="name"></label>
+    <label>Comentarios (opcional) <textarea id="coment" rows="3" placeholder="Fechas, cantidad de piezas, algo que quieras que tengamos en cuenta…"></textarea></label>
+    <div class="botones">
+      <a id="mail" class="boton" href="#">Abrir el correo</a>
+      <button id="copiar" type="button" class="sec">Copiar el texto</button>
+    </div>
+    <p id="copiado" class="small muted" hidden>Texto copiado. Pégalo en un correo a <span id="dlgemail"></span>.</p>
+    <button class="cerrar" value="cancel" aria-label="Cerrar">×</button>
+  </form>
+</dialog>
+
+<script src="app.js?v=1"></script>
+</body>
+</html>
