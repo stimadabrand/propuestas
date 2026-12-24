@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Propuesta de perfiles · Stimada</title>
-<link rel="stylesheet" href="estilo.css?v=1">
+<link rel="stylesheet" href="estilo.css?v=2">
 </head>
 <body>
 <header class="top">
@@ -39,21 +39,30 @@
 </div>
 
 <dialog id="dlg">
-  <form method="dialog" class="dlg">
-    <h2>Enviar tu selección</h2>
-    <p class="muted small">Se abrirá tu correo con el mensaje listo para <b id="dlgpara"></b>. Solo tienes que darle a enviar.</p>
-    <ol id="dlglista"></ol>
-    <label>Tu nombre <input id="quien" autocomplete="name"></label>
-    <label>Comentarios (opcional) <textarea id="coment" rows="3" placeholder="Fechas, cantidad de piezas, algo que quieras que tengamos en cuenta…"></textarea></label>
-    <div class="botones">
-      <a id="mail" class="boton" href="#">Abrir el correo</a>
-      <button id="copiar" type="button" class="sec">Copiar el texto</button>
+  <div class="dlg">
+    <div id="paso1">
+      <h2 id="dlgtit">¿Enviar tu selección?</h2>
+      <p id="dlgaviso" class="aviso" hidden></p>
+      <ol id="dlglista"></ol>
+      <label>Tu nombre <input id="quien" autocomplete="name"></label>
+      <label>Comentario general (opcional) <textarea id="coment" rows="3" placeholder="Fechas, número de piezas, algo que quieras que tengamos en cuenta…"></textarea></label>
+      <p class="small muted">Le llegará directamente a <b id="dlgpara"></b>.</p>
+      <p id="dlgerror" class="error" hidden></p>
+      <div class="botones">
+        <button id="confirmar" type="button">Confirmar y enviar</button>
+        <button type="button" class="sec" data-cerrar>Seguir eligiendo</button>
+      </div>
     </div>
-    <p id="copiado" class="small muted" hidden>Texto copiado. Pégalo en un correo a <span id="dlgemail"></span>.</p>
-    <button class="cerrar" value="cancel" aria-label="Cerrar">×</button>
-  </form>
+    <div id="paso2" hidden>
+      <h2>Selección enviada</h2>
+      <p id="gracias"></p>
+      <p class="small muted">Si cambias de idea, puedes modificarla y volver a enviarla desde este mismo enlace.</p>
+      <div class="botones"><button type="button" data-cerrar>Cerrar</button></div>
+    </div>
+    <button class="cerrar" type="button" data-cerrar aria-label="Cerrar">×</button>
+  </div>
 </dialog>
 
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

@@ -6,8 +6,10 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nf = new Intl.NumberFormat('es-ES', { notation: 'compact', maximumFractionDigits: 1 });
 const FILTRO_DESDE = 12;
+// Dirección del envío (Google Apps Script de Stimada). Vacía = modo de prueba: simula el envío.
+const ENDPOINT = '';
 
-let P = null, sel = {}, filtro = 'todos', KEY = '';
+let P = null, sel = {}, com = {}, enviado = null, filtro = 'todos', KEY = '', abiertos = new Set();
 
 // ---------- Datos ----------
 async function decodificar(s) {
@@ -23,7 +25,7 @@ function demo(n) {
   const ciudades = ['Madrid', 'Barcelona', 'Valencia', 'Sevilla', 'Bilbao', 'Málaga'];
   const motivos = ['Contenido de moda muy natural, con buen ritmo en vídeo y estética cuidada.', 'Graba en casa con luz natural; encaja con un tono cercano y cotidiano.', 'Muy buena delante de cámara: habla a cámara con soltura y transmite confianza.', 'Estilo limpio y minimalista; sus vídeos de producto funcionan muy bien.'];
   return {
-    marca: 'Marca de ejemplo', titulo: 'Campaña de primavera',
+    marca: 'Marca de ejemplo', titulo: 'Campaña de primavera', pedidos: Math.round(n / 2),
     para: { nombre: 'Valle', email: 'hola@stimada.com' },
     nota: 'Hemos seleccionado perfiles con experiencia en moda y vídeo vertical. Todos pueden grabar en marzo.',
     demo: true,
@@ -84,6 +86,7 @@ function tarjeta(p, i) {
       <h2>${esc(p.n)}${s === 'si' ? '<span class="chip">Seleccionada</span>' : ''}</h2>
       <div class="datos">${redes(p)}</div>
       ${p.t ? `<p class="porque">${esc(p.t)}</p>` : ''}
+      ${abiertos.has(p.id) || com[p.id] ? `<label class="com">Tu comentario sobre ${esc(p.n.split(' ')[0])}<textarea data-com="${esc(p.id)}" rows="2" placeholder="Opcional. Lo verá tu contacto de Stimada.">${esc(com[p.id] || '')}</textarea></label>` : `<button type="button" class="mas" data-act="com">+ Añadir comentario</button>`}
     </div>
     ${posts.length ? `<div class="posts">${posts.map(u => postHTML(u, p.n)).join('')}</div>` : '<div></div>'}
     <div class="acciones">
@@ -134,47 +137,69 @@ function repintarTarjeta(id) {
 function pintarBarra(c) {
   $('#barra').hidden = false;
   $('#cuenta').textContent = c.si;
-  $('#cuentatxt').textContent = (c.si === 1 ? ' seleccionada' : ' seleccionadas') + ` de ${c.todos}`;
-  $('#faltan').textContent = c.pend && c.pend < c.todos ? ` · ${c.pend} sin revisar` : '';
+  $('#cuentatxt').textContent = P.pedidos ? ` de ${P.pedidos} perfiles elegidos` : (c.si === 1 ? ' seleccionada' : ' seleccionadas') + ` de ${c.todos}`;
+  $('#faltan').textContent = enviado ? ' · enviada, puedes cambiarla y volver a enviar' : c.pend && c.pend < c.todos ? ` · ${c.pend} sin revisar` : '';
   $('#enviar').disabled = c.si === 0;
 }
 
 // ---------- Guardar en el navegador ----------
-function guardar() { try { localStorage.setItem(KEY, JSON.stringify(sel)); } catch {} }
-function cargar() { try { sel = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { sel = {}; } }
+function guardar() { try { localStorage.setItem(KEY, JSON.stringify({ sel, com, enviado })); } catch {} }
+function cargar() { try { const d = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; sel = d.sel || {}; com = d.com || {}; enviado = d.enviado || null; } catch {} }
 function huella(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
 
 // ---------- Enviar ----------
-function texto() {
-  const elegidas = P.perfiles.filter(p => sel[p.id] === 'si');
-  const no = P.perfiles.filter(p => sel[p.id] === 'no');
-  const quien = $('#quien').value.trim(), com = $('#coment').value.trim();
-  const l = [`Hola ${P.para?.nombre || ''},`.replace(' ,', ','), '', `Esta es nuestra selección de la propuesta${P.titulo ? ` «${P.titulo}»` : ''}${P.marca ? ` para ${P.marca}` : ''}: ${elegidas.length} de ${P.perfiles.length} perfiles.`, ''];
-  elegidas.forEach((p, i) => l.push(`${i + 1}. ${p.n}${p.ig ? ` · instagram.com/${p.ig}` : ''}`));
-  if (no.length) l.push('', `No nos encajan: ${no.map(p => p.n).join(', ')}.`);
-  if (com) l.push('', 'Comentarios:', com);
-  l.push('', 'Gracias,', quien || '');
-  return l.join('\n').trim();
-}
-function asunto() { return `Selección de perfiles${P.marca ? ' · ' + P.marca : ''}${P.titulo ? ' · ' + P.titulo : ''}`; }
-function actualizarMail() {
-  const to = P.para?.email || '';
-  $('#mail').href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(asunto())}&body=${encodeURIComponent(texto()).replace(/%0A/g, '%0D%0A')}`;
+// Se envía por detrás (sin abrir el correo de la marca) a la persona de Stimada que pidió la propuesta.
+function datosEnvio() {
+  const f = p => ({ n: p.n, ig: p.ig || '', tt: p.tt || '', com: (com[p.id] || '').trim() });
+  return {
+    marca: P.marca || '', titulo: P.titulo || '', para: P.para || {}, pedidos: P.pedidos || null, total: P.perfiles.length,
+    quien: $('#quien').value.trim(), comentario: $('#coment').value.trim(),
+    elegidas: P.perfiles.filter(p => sel[p.id] === 'si').map(f),
+    descartadas: P.perfiles.filter(p => sel[p.id] === 'no').map(f),
+    sin_decidir: P.perfiles.filter(p => !sel[p.id]).map(p => p.n),
+    enlace: location.href
+  };
 }
 function abrirDialogo() {
-  const elegidas = P.perfiles.filter(p => sel[p.id] === 'si');
-  $('#dlglista').innerHTML = elegidas.map(p => `<li>${esc(p.n)}</li>`).join('');
-  $('#dlgpara').textContent = [P.para?.nombre, P.para?.email && `(${P.para.email})`].filter(Boolean).join(' ');
-  $('#dlgemail').textContent = P.para?.email || '';
-  $('#copiado').hidden = true;
-  actualizarMail();
+  const el = P.perfiles.filter(p => sel[p.id] === 'si');
+  const n = el.length;
+  $('#dlgtit').textContent = `¿Enviar ${n} ${n === 1 ? 'perfil' : 'perfiles'}${P.pedidos ? ` de los ${P.pedidos} que buscas` : ''}?`;
+  let aviso = '';
+  if (P.pedidos && n < P.pedidos) aviso = `${P.pedidos - n === 1 ? 'Te falta 1' : `Te faltan ${P.pedidos - n}`} para llegar a ${P.pedidos}. Puedes enviar así o seguir eligiendo.`;
+  else if (P.pedidos && n > P.pedidos) aviso = `Has elegido ${n - P.pedidos} más de los ${P.pedidos} que buscabas. Puedes enviarlos igualmente.`;
+  $('#dlgaviso').textContent = aviso; $('#dlgaviso').hidden = !aviso;
+  $('#dlgpara').textContent = P.para?.nombre || 'tu contacto en Stimada';
+  $('#dlglista').innerHTML = el.map(p => `<li><b>${esc(p.n)}</b>${com[p.id] ? `<span class="muted"> · ${esc(com[p.id])}</span>` : ''}</li>`).join('');
+  $('#paso1').hidden = false; $('#paso2').hidden = true; $('#dlgerror').hidden = true;
+  $('#confirmar').disabled = false; $('#confirmar').textContent = 'Confirmar y enviar';
   $('#dlg').showModal();
+}
+async function enviar() {
+  const b = $('#confirmar'); b.disabled = true; b.textContent = 'Enviando…'; $('#dlgerror').hidden = true;
+  try {
+    const d = datosEnvio();
+    if (!ENDPOINT || P.demo) await new Promise(r => setTimeout(r, 700));
+    else {
+      const r = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.ok === false) throw new Error(j.error || 'envío');
+    }
+    enviado = new Date().toISOString(); guardar();
+    $('#gracias').textContent = `${P.para?.nombre || 'Tu contacto en Stimada'} ya tiene tu selección y te escribirá con los siguientes pasos.`;
+    $('#paso1').hidden = true; $('#paso2').hidden = false;
+    pintarBarra(cuentas());
+  } catch {
+    b.disabled = false; b.textContent = 'Reintentar';
+    $('#dlgerror').hidden = false;
+    $('#dlgerror').textContent = `No se ha podido enviar. Prueba de nuevo en un momento${P.para?.email ? ` o escribe a ${P.para.email}` : ''}.`;
+  }
 }
 
 // ---------- Eventos ----------
 $('#lista').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const id = b.closest('.card').dataset.id, act = b.dataset.act;
+  if (act === 'com') { abiertos.add(id); repintarTarjeta(id); document.querySelector(`textarea[data-com="${CSS.escape(id)}"]`)?.focus(); return; }
   if (act === 'deshacer' || sel[id] === act) delete sel[id]; else sel[id] = act;
   guardar(); repintarTarjeta(id);
 });
@@ -183,18 +208,18 @@ $('#filtros').addEventListener('click', e => {
   filtro = b.dataset.f; pintar(); scrollTo({ top: $('#filtros').offsetTop, behavior: 'smooth' });
 });
 $('#enviar').addEventListener('click', abrirDialogo);
-$('#quien').addEventListener('input', actualizarMail);
-$('#coment').addEventListener('input', actualizarMail);
-$('#copiar').addEventListener('click', async () => {
-  const t = `Para: ${P.para?.email || ''}\nAsunto: ${asunto()}\n\n${texto()}`;
-  try { await navigator.clipboard.writeText(t); $('#copiado').hidden = false; } catch { $('#copiado').hidden = false; $('#copiado').textContent = 'No se ha podido copiar. Escribe a ' + (P.para?.email || 'tu contacto en Stimada') + '.'; }
+$('#lista').addEventListener('input', e => {
+  const t = e.target.closest('textarea[data-com]'); if (!t) return;
+  com[t.dataset.com] = t.value; guardar();
 });
+$('#confirmar').addEventListener('click', enviar);
+$('#dlg').addEventListener('click', e => { if (e.target.closest('[data-cerrar]')) $('#dlg').close(); });
 
 // ---------- Arranque ----------
 async function iniciar() {
   const h = location.hash.slice(1);
   try {
-    if (h === 'demo') P = demo(8);
+    if (h === 'demo' || (!h && !/github\.io$/.test(location.hostname))) P = demo(8);
     else if (h === 'demo60') P = demo(60);
     else if (h.startsWith('p=')) P = await decodificar(h.slice(2));
   } catch (err) { P = null; }
@@ -210,7 +235,7 @@ async function iniciar() {
   document.title = `Propuesta de perfiles${P.marca ? ' · ' + P.marca : ''} · Stimada`;
   $('#titulo').textContent = P.marca ? `Perfiles para ${P.marca}` : 'Propuesta de perfiles';
   const n = P.perfiles.length;
-  $('#intro').innerHTML = `${P.titulo ? esc(P.titulo) + '. ' : ''}Te proponemos <b>${n} ${n === 1 ? 'perfil' : 'perfiles'}</b>. Marca «Me interesa» en los que te encajen y pulsa «Enviar mi selección»${P.para?.nombre ? `: le llegará a ${esc(P.para.nombre)}` : ''}.`;
+  $('#intro').innerHTML = `${P.titulo ? esc(P.titulo) + '. ' : ''}Te proponemos <b>${n} ${n === 1 ? 'perfil' : 'perfiles'}</b>${P.pedidos ? ` para que elijas ${P.pedidos}` : ''}. Marca «Me interesa» en los que te encajen y pulsa «Enviar mi selección»${P.para?.nombre ? `: le llegará directamente a ${esc(P.para.nombre)}` : ''}.`;
   if (P.nota) { $('#nota').hidden = false; $('#nota').textContent = P.nota; }
   pintar();
 }

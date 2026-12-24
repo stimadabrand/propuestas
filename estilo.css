@@ -86,3 +86,12 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .dlg input, .dlg textarea { font: inherit; font-size: 16px; font-weight: 400; padding: 11px 12px; border: 0; border-radius: 0; background: var(--field); width: 100%; }
 .botones { display: flex; flex-wrap: wrap; gap: 8px; }
 .cerrar { position: absolute; top: 8px; right: 8px; background: #fff; border: 0; font-size: 26px; min-width: 44px; padding: 0; }
+
+/* Comentario por perfil */
+.mas { justify-self: start; background: #fff; border: 0; padding: 0; min-height: 36px; font-weight: 600; font-size: 14px; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.com { display: grid; gap: 6px; font-size: 14px; font-weight: 600; margin-top: 4px; }
+.com textarea { font: inherit; font-size: 16px; font-weight: 400; padding: 10px 12px; border: 0; border-radius: 0; background: var(--field); width: 100%; resize: vertical; }
+.dlg #paso1, .dlg #paso2 { display: grid; gap: 14px; }
+.aviso { padding: 10px 12px; background: var(--field); border-left: 3px solid var(--accent); }
+.dlg ol li span { font-size: 14px; }
+.dlg .error { margin: 0; }
