@@ -8,7 +8,7 @@ const nf = new Intl.NumberFormat('es-ES', { notation: 'compact', maximumFraction
 const FILTRO_DESDE = 12;
 const MOV = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Dirección del envío (Google Apps Script de Stimada). Vacía = modo de prueba: simula el envío.
-const ENDPOINT = '';
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycbziQ1wCxFRgjV1Esu6APsdvKCPz-n_70yOpRPwphXCVQ32ooYzdT4FGl9Af21mYmNKWZg/exec';
 
 let P = null, sel = {}, com = {}, enviado = null, filtro = 'todos', KEY = '';
 const abiertos = new Set(); // perfiles con el campo de comentario desplegado
