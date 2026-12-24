@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Propuesta de perfiles · Stimada</title>
-<link rel="stylesheet" href="estilo.css?v=2">
+<link rel="stylesheet" href="estilo.css?v=3">
 </head>
 <body>
 <header class="top">
@@ -32,6 +32,7 @@
 </footer>
 
 <div id="barra" class="barra" hidden>
+  <div class="prog"><i id="progreso"></i></div>
   <div class="wrap fila">
     <p><b id="cuenta">0</b> <span id="cuentatxt">seleccionados</span><span id="faltan" class="muted"></span></p>
     <button id="enviar" type="button" disabled>Enviar mi selección</button>
@@ -44,8 +45,9 @@
       <h2 id="dlgtit">¿Enviar tu selección?</h2>
       <p id="dlgaviso" class="aviso" hidden></p>
       <ol id="dlglista"></ol>
+      <p id="dlgprecio" class="precio" hidden></p>
       <label>Tu nombre <input id="quien" autocomplete="name"></label>
-      <label>Comentario general (opcional) <textarea id="coment" rows="3" placeholder="Fechas, número de piezas, algo que quieras que tengamos en cuenta…"></textarea></label>
+      <label>Comentario general (opcional) <textarea id="coment" rows="3" placeholder="Algo que quieras que tengamos en cuenta."></textarea></label>
       <p class="small muted">Le llegará directamente a <b id="dlgpara"></b>.</p>
       <p id="dlgerror" class="error" hidden></p>
       <div class="botones">
@@ -63,6 +65,6 @@
   </div>
 </dialog>
 
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
