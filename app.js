@@ -151,7 +151,10 @@ function pintar() {
   pintarFiltros(c);
   const pend = P.perfiles.filter(p => !sel[p.id]), si = P.perfiles.filter(p => sel[p.id] === 'si'), no = P.perfiles.filter(p => sel[p.id] === 'no');
   let fin = '';
+  if (enviado) fin = `<div class="fin"><b>Selección enviada.</b><span>${esc(P.para?.nombre || 'Tu contacto en Stimada')} ya la tiene. Si necesitas cambiar algo, escríbele directamente.</span></div>`;
+  else
   if (!pend.length && (filtro === 'todos' || filtro === 'pend')) fin = `<div class="fin"><b>Has revisado todos los perfiles.</b><span>Repasa tu selección y envíala cuando quieras.</span>${c.si ? '<button type="button" data-act="enviar">Enviar mi selección</button>' : ''}</div>`;
+  document.body.classList.toggle('enviado', !!enviado);
   $('#lista').innerHTML = fin
     + seccion('pend', 'Por revisar', pend, tarjeta)
     + seccion('si', 'Me interesan', si, ficha)
@@ -164,10 +167,11 @@ function pintarBarra(c) {
   const obj = P.pedidos || c.todos;
   $('#cuenta').textContent = c.si;
   $('#cuentatxt').textContent = P.pedidos ? ` de ${P.pedidos} perfiles elegidos` : (c.si === 1 ? ' seleccionada' : ' seleccionadas') + ` de ${c.todos}`;
-  $('#faltan').textContent = enviado ? ' · enviada, puedes cambiarla y volver a enviarla' : c.pend ? ` · ${c.pend} por revisar` : '';
+  $('#faltan').textContent = enviado ? ' · selección enviada' : c.pend ? ` · ${c.pend} por revisar` : '';
   $('#progreso').style.width = Math.min(100, c.si / obj * 100) + '%';
   $('#progreso').classList.toggle('pasado', !!P.pedidos && c.si > P.pedidos);
-  $('#enviar').disabled = c.si === 0;
+  $('#enviar').disabled = c.si === 0 || !!enviado;
+  $('#enviar').textContent = enviado ? 'Selección enviada' : 'Enviar mi selección';
 }
 
 function latido() {
@@ -238,7 +242,7 @@ async function enviar() {
     enviado = new Date().toISOString(); guardar();
     $('#gracias').textContent = `${P.para?.nombre || 'Tu contacto en Stimada'} ya tiene tu selección y te escribirá con los siguientes pasos.`;
     $('#paso1').hidden = true; $('#paso2').hidden = false;
-    pintarBarra(cuentas());
+    pintar();
   } catch {
     b.disabled = false; b.textContent = 'Reintentar';
     $('#dlgerror').hidden = false;
@@ -250,7 +254,8 @@ async function enviar() {
 $('#lista').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const act = b.dataset.act;
-  if (act === 'enviar') return abrirDialogo();
+  if (act === 'enviar') return enviado ? null : abrirDialogo();
+  if (enviado && ['si', 'no', 'deshacer'].includes(act)) return;
   const box = b.closest('[data-id]'), id = box?.dataset.id; if (!id) return;
   if (act === 'com') { abiertos.add(id); pintar(); document.querySelector(`textarea[data-com="${CSS.escape(id)}"]`)?.focus(); return; }
   if (act === 'cerrarcom') { abiertos.delete(id); if (!(com[id] || '').trim()) { delete com[id]; guardar(); } pintar(); return; }
@@ -274,7 +279,7 @@ $('#filtros').addEventListener('click', e => {
   filtro = b.dataset.f; pintar();
   const top = $('#filtros').offsetTop; if (scrollY > top) scrollTo({ top, behavior: MOV ? 'smooth' : 'auto' });
 });
-$('#enviar').addEventListener('click', abrirDialogo);
+$('#enviar').addEventListener('click', () => { if (!enviado) abrirDialogo(); });
 $('#confirmar').addEventListener('click', enviar);
 $('#dlg').addEventListener('click', e => { if (e.target.closest('[data-cerrar]')) $('#dlg').close(); });
 

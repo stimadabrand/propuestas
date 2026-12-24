@@ -138,3 +138,6 @@ dialog::backdrop { background: rgba(0,0,0,.55); backdrop-filter: blur(2px); }
 .dlg .error { margin: 0; }
 
 .pie { padding: 28px 20px; font-size: 14px; color: var(--muted); }
+
+/* Tras enviar: sin botones para cambiar la selección */
+.enviado .acciones, .enviado .ficha-cab .link, .enviado .mas, .enviado .com-ver .link { display: none; }
